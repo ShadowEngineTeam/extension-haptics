@@ -9,4 +9,5 @@
 	<dependency name="UIKit.framework" if="ios" />
 	<dependency name="CoreHaptics.framework" if="ios" />
 	<dependency name="AVFoundation.framework" if="ios" />
+	<dependency name="AppKit.framework" if="mac" />
 </extension>

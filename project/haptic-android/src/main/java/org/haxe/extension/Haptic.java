@@ -19,13 +19,29 @@ public class Haptic
 	@SuppressWarnings("deprecation")
 	public static void initialize()
 	{
-		if (Extension.mainActivity.checkSelfPermission(Manifest.permission.VIBRATE) != PackageManager.PERMISSION_GRANTED)
+		if (Build.VERSION.SDK_INT >= 23 && Extension.mainActivity.checkSelfPermission(Manifest.permission.VIBRATE) != PackageManager.PERMISSION_GRANTED)
 			return;
 
 		if (Build.VERSION.SDK_INT >= 31)
 			vibratorManager = (VibratorManager) Extension.mainContext.getSystemService(Context.VIBRATOR_MANAGER_SERVICE);
 		else
 			vibrator = (Vibrator) Extension.mainContext.getSystemService(Context.VIBRATOR_SERVICE);
+	}
+
+	public static boolean isSupported()
+	{
+		if (Build.VERSION.SDK_INT >= 31)
+			return vibratorManager != null && vibratorManager.getDefaultVibrator().hasVibrator();
+		return vibrator != null && vibrator.hasVibrator();
+	}
+
+	public static void stop()
+	{
+		if (Build.VERSION.SDK_INT >= 31)
+		{
+			if (vibratorManager != null) vibratorManager.cancel();
+		}
+		else if (vibrator != null) vibrator.cancel();
 	}
 
 	public static void dispose()
@@ -58,12 +74,18 @@ public class Haptic
 		else
 		{
 			if (vibrator != null && vibrator.hasVibrator())
-				vibrator.vibrate(VibrationEffect.createOneShot(duration, amplitude));
+			{
+				if (Build.VERSION.SDK_INT >= 26)
+					vibrator.vibrate(VibrationEffect.createOneShot(duration, amplitude));
+				else
+					vibrator.vibrate((long) duration);
+			}
 		}
 	}
 
 	public static void vibratePattern(final int[] timings, final int[] amplitudes)
 	{
+		if (timings == null || amplitudes == null || timings.length == 0 || timings.length != amplitudes.length) return;
 		if (Build.VERSION.SDK_INT >= 31)
 		{
 			if (vibratorManager == null)
@@ -74,7 +96,8 @@ public class Haptic
 			for (int i = 0; i < timings.length; i++)
 				longTimings[i] = (long) timings[i];
 
-			vibratorManager.vibrate(CombinedVibration.createParallel(VibrationEffect.createWaveform(longTimings, amplitudes, -1)));
+			if (timings.length > 0 && timings.length == amplitudes.length)
+				vibratorManager.vibrate(CombinedVibration.createParallel(VibrationEffect.createWaveform(longTimings, amplitudes, -1)));
 		}
 		else
 		{
@@ -86,7 +109,32 @@ public class Haptic
 			for (int i = 0; i < timings.length; i++)
 				longTimings[i] = (long) timings[i];
 
-			vibrator.vibrate(VibrationEffect.createWaveform(longTimings, amplitudes, -1));
+			if (Build.VERSION.SDK_INT >= 26)
+				vibrator.vibrate(VibrationEffect.createWaveform(longTimings, amplitudes, -1));
+			else
+			{
+				// Legacy waveforms alternate off/on, so merge adjacent intervals with the same state.
+				ArrayList<Long> pattern = new ArrayList<>();
+				pattern.add(0L);
+				boolean on = false;
+				for (int i = 0; i < longTimings.length; i++)
+				{
+					boolean active = amplitudes[i] > 0;
+					if (active != on)
+					{
+						pattern.add(longTimings[i]);
+						on = active;
+					}
+					else
+					{
+						int last = pattern.size() - 1;
+						pattern.set(last, pattern.get(last) + longTimings[i]);
+					}
+				}
+				long[] legacyTimings = new long[pattern.size()];
+				for (int i = 0; i < pattern.size(); i++) legacyTimings[i] = pattern.get(i);
+				vibrator.vibrate(legacyTimings, -1);
+			}
 		}
 	}
 

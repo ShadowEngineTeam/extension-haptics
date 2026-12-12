@@ -79,6 +79,12 @@ class HapticIOS
 	/**
 	 * Native function to dispose of the haptic engine.
 	 */
+	@:native('hapticSupported')
+	extern public static function hapticSupported():Bool;
+
+	@:native('hapticStop')
+	extern public static function hapticStop():Void;
+
 	@:native('hapticDispose')
 	extern public static function hapticDispose():Void;
 

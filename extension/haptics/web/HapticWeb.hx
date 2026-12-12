@@ -3,6 +3,13 @@ package extension.haptics.web;
 #if emscripten
 @:cppFileCode('#include <emscripten.h>
 
+static int haptics_web_supported()
+{
+	return MAIN_THREAD_EM_ASM_INT({
+		return typeof navigator !== "undefined" && typeof navigator.vibrate === "function";
+	});
+}
+
 static void haptics_web_vibrate(int milliseconds)
 {
 	MAIN_THREAD_ASYNC_EM_ASM({
@@ -31,9 +38,20 @@ static void haptics_web_pattern(const char *json)
 /** Browser haptics dispatched to the browser thread. */
 class HapticWeb
 {
-	public static function vibratePattern(durations:Array<Float>, amplitudes:Array<Float>):Void
+	public static function isSupported():Bool
 	{
 		#if emscripten
+		return untyped __cpp__('haptics_web_supported() != 0');
+		#elseif js
+		return js.Syntax.code("typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function'");
+		#else
+		return false;
+		#end
+	}
+
+	public static function vibratePattern(durations:Array<Float>, amplitudes:Array<Float>):Void
+	{
+		#if (emscripten || js)
 		if (durations == null || amplitudes == null || durations.length != amplitudes.length)
 			return;
 		final pattern:Array<Int> = [];
@@ -57,17 +75,33 @@ class HapticWeb
 				break;
 		}
 		final json:String = haxe.Json.stringify(pattern);
+		#if emscripten
 		untyped __cpp__('haptics_web_pattern({0}.utf8_str())', json);
+		#elseif js
+		try
+		{
+			js.Syntax.code("typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function' && (!navigator.userActivation || navigator.userActivation.hasBeenActive) && navigator.vibrate(JSON.parse({0}))", json);
+		}
+		catch (_:Dynamic) {}
+		#end
 		#end
 	}
 
 	public static function vibrateOneShot(duration:Float, amplitude:Float, sharpness:Float):Void
 	{
-		#if emscripten
+		#if (emscripten || js)
 		if (!Math.isFinite(duration) || !Math.isFinite(amplitude) || duration < 0)
 			return;
 		final milliseconds:Int = Math.ceil(Math.min(duration, 10) * 1000);
+		#if emscripten
 		untyped __cpp__('haptics_web_vibrate({0})', amplitude > 0 ? milliseconds : 0);
+		#elseif js
+		try
+		{
+			js.Syntax.code("typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function' && (!navigator.userActivation || navigator.userActivation.hasBeenActive) && navigator.vibrate({0})", amplitude > 0 ? milliseconds : 0);
+		}
+		catch (_:Dynamic) {}
+		#end
 		#end
 	}
 

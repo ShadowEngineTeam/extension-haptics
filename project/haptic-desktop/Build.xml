@@ -1,0 +1,20 @@
+<xml>
+	<pragma once="true" />
+	<files id="haxe">
+		<compilerflag value="-I${haxelib:extension-haptics}/project/haptic-desktop/include" />
+	</files>
+	<files id="__main__">
+		<compilerflag value="-I${haxelib:extension-haptics}/project/haptic-desktop/include" />
+	</files>
+	<files id="haptic-desktop">
+		<compilerflag value="-I${haxelib:extension-haptics}/project/haptic-desktop/include" />
+		<file name="${haxelib:extension-haptics}/project/haptic-desktop/src/haptic_windows.cpp" if="windows" />
+		<file name="${haxelib:extension-haptics}/project/haptic-desktop/src/haptic_linux.cpp" if="linux" />
+		<file name="${haxelib:extension-haptics}/project/haptic-desktop/src/haptic_mac.mm" if="macos" />
+	</files>
+	<target id="haxe">
+		<files id="haptic-desktop" />
+		<lib name="runtimeobject.lib" if="windows" unless="mingw" />
+		<vflag name="-framework" value="AppKit" if="macos" />
+	</target>
+</xml>

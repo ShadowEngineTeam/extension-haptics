@@ -1,8 +1,8 @@
 {
 	"name": "extension-haptics",
-	"url": "https://github.com/LimeExtensions/extension-haptics",
+	"url": "https://github.com/ShadowEngineTeam/extension-haptics",
 	"license": "MIT",
-	"description": "A Haxe/Lime extension that implements Haptic Feedback effects on Android and iOS Devices.",
+	"description": "Device haptics for Android, iOS, Windows, Linux, macOS and Emscripten.",
 	"tags": [
 		"haxe",
 		"lime",

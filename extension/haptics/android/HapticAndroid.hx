@@ -79,6 +79,19 @@ class HapticAndroid
 			disposeJNI();
 	}
 
+	public static function isSupported():Bool
+	{
+		final supportedJNI:Null<Dynamic> = createJNIStaticMethod('org/haxe/extension/Haptic', 'isSupported', '()Z');
+		return supportedJNI != null && supportedJNI();
+	}
+
+	public static function stop():Void
+	{
+		final stopJNI:Null<Dynamic> = createJNIStaticMethod('org/haxe/extension/Haptic', 'stop', '()V');
+		if (stopJNI != null)
+			stopJNI();
+	}
+
 	/**
 	 * Triggers a oneshot vibration with the specified duration and intensity (amplitude).
 	 * 

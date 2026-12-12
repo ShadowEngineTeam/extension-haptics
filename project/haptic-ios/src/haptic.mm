@@ -7,10 +7,12 @@
 @interface HapticManager : NSObject
 
 @property (nonatomic, strong) CHHapticEngine *hapticEngine API_AVAILABLE(ios(13.0));
+@property (nonatomic, strong) id<CHHapticPatternPlayer> currentPlayer API_AVAILABLE(ios(13.0));
 
 + (instancetype)sharedInstance;
 - (void)initialize;
 - (void)dispose;
+- (void)stop;
 - (void)vibrateOneShot:(NSTimeInterval)duration intensity:(float)intensity sharpness:(float)sharpness;
 - (void)vibratePattern:(NSArray<NSNumber *> *)durations intensities:(NSArray<NSNumber *> *)intensities sharpnesses:(NSArray<NSNumber *> *)sharpnesses;
 - (void)vibratePatternFromData:(NSData *)fileData;
@@ -155,10 +157,20 @@
 	}
 }
 
+- (void)stop
+{
+	if (@available(iOS 13.0, *))
+	{
+		[self.currentPlayer stopAtTime:0 error:nil];
+		self.currentPlayer = nil;
+	}
+}
+
 - (void)dispose
 {
 	if (@available(iOS 13.0, *))
 	{
+		[self stop];
 		[self stopEngineSafely:@"dispose() called"];
 
 		self.hapticEngine = nil;
@@ -196,6 +208,8 @@
 			return;
 		}
 
+		[self stop];
+		self.currentPlayer = player;
 		[player startAtTime:0 error:&error];
 
 		if (error)
@@ -233,6 +247,12 @@
 				continue;
 			}
 
+			if ([intensities[i] floatValue] <= 0)
+			{
+				relativeTime += duration;
+				continue;
+			}
+
 			CHHapticEventParameter *intensityParam = [[CHHapticEventParameter alloc] initWithParameterID:CHHapticEventParameterIDHapticIntensity value:[intensities[i] floatValue]];
 			CHHapticEventParameter *sharpnessParam = [[CHHapticEventParameter alloc] initWithParameterID:CHHapticEventParameterIDHapticSharpness value:[sharpnesses[i] floatValue]];
 			CHHapticEvent *event = [[CHHapticEvent alloc] initWithEventType:(duration < 0.1) ? CHHapticEventTypeHapticTransient : CHHapticEventTypeHapticContinuous parameters:@[intensityParam, sharpnessParam] relativeTime:relativeTime duration:duration];
@@ -240,6 +260,12 @@
 			[events addObject:event];
 
 			relativeTime += duration;
+		}
+
+		if (events.count == 0)
+		{
+			[self stop];
+			return;
 		}
 
 		CHHapticPattern *pattern = [[CHHapticPattern alloc] initWithEvents:events parameters:@[] error:&error];
@@ -258,6 +284,8 @@
 			return;
 		}
 
+		[self stop];
+		self.currentPlayer = player;
 		[player startAtTime:0 error:&error];
 
 		if (error)
@@ -318,4 +346,16 @@ void hapticVibratePattern(const double *durations, const float *intensities, con
 void hapticVibratePatternFromData(const void *bytes, size_t len)
 {
 	[[HapticManager sharedInstance] vibratePatternFromData:[NSData dataWithBytes:bytes length:len]];
+}
+
+void hapticStop(void)
+{
+	[[HapticManager sharedInstance] stop];
+}
+
+bool hapticSupported(void)
+{
+	if (@available(iOS 13.0, *))
+		return [CHHapticEngine capabilitiesForHardware].supportsHaptics;
+	return false;
 }
