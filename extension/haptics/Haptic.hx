@@ -44,7 +44,6 @@ class Haptic
 		HapticIOS.dispose();
 		#elseif emscripten
 		HapticWeb.vibrateOneShot(0, 0, 0);
-		rumbleGamepads(0, 0, 0);
 		#end
 	}
 
@@ -112,11 +111,4 @@ class Haptic
 		#end
 	}
 
-	/** Rumbles connected browser gamepads; other targets do nothing. */
-	public static function rumbleGamepads(duration:Float, low:Float, high:Float):Void
-	{
-		#if emscripten
-		HapticWeb.rumbleGamepads(duration, low, high);
-		#end
-	}
 }
